@@ -252,6 +252,7 @@ export default function App() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'x-build-key': config.buildApiKey || '',
         },
         body: JSON.stringify(config),
       });
