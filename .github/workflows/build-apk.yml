@@ -1,1 +1,85 @@
-// placeholder
+name: Android Build Worker
+run-name: APK Build: ${{ inputs.jobId }}
+on:
+  workflow_dispatch:
+    inputs:
+      jobId:
+        description: Unique build ID
+        required: true
+        type: string
+      configJson:
+        description: JSON application configuration
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: android-actions/setup-android@v3
+      - name: Install Android SDK
+        run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
+      - name: Install JavaScript dependencies
+        run: bun install --frozen-lockfile
+      - name: Prepare project assets
+        env:
+          CONFIG_JSON: ${{ inputs.configJson }}
+        run: |
+          printf '%s' "$CONFIG_JSON" > "$RUNNER_TEMP/build-config.json"
+          bunx tsx scripts/prepare-template.ts --config="$RUNNER_TEMP/build-config.json"
+      - name: Configure signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.KEY_PASS }}
+        run: |
+          STORE="android-template/app/release.jks"
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$STORE"
+          else
+            echo "::warning::No release keystore configured. A temporary signing key will be used and future updates will require the same key."
+            keytool -genkeypair -v -keystore "$STORE" -storepass android -keypass android -alias "${KEY_ALIAS:-myapp}" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Webview Maker,O=Webview Maker,C=PH"
+            echo "KEYSTORE_PASS=android" >> "$GITHUB_ENV"
+            echo "KEY_PASS=android" >> "$GITHUB_ENV"
+          fi
+      - name: Generate Gradle wrapper
+        working-directory: android-template
+        run: gradle wrapper --gradle-version 8.2
+      - name: Build APK and AAB
+        working-directory: android-template
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.KEY_PASS }}
+        run: ./gradlew --no-daemon assembleRelease bundleRelease --stacktrace
+      - name: Collect outputs
+        env:
+          JOB_ID: ${{ inputs.jobId }}
+        run: |
+          mkdir -p artifacts
+          APK="android-template/app/build/outputs/apk/release/app-release.apk"
+          AAB="android-template/app/build/outputs/bundle/release/app-release.aab"
+          test -s "$APK" || { echo "APK output missing"; exit 1; }
+          cp "$APK" "artifacts/${JOB_ID}-release.apk"
+          if [ -s "$AAB" ]; then cp "$AAB" "artifacts/${JOB_ID}-release.aab"; fi
+          sha256sum artifacts/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-release-${{ inputs.jobId }}
+          path: artifacts/*
+          if-no-files-found: error
+          retention-days: 7
