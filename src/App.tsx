@@ -278,7 +278,12 @@ export default function App() {
           'x-github-token': config.githubToken || '',
           'x-github-repo': config.githubRepo || '',
         },
-        body: JSON.stringify({\n          config: mode === 'demo'\n            ? { ...config, buildApiKey: undefined, githubToken: undefined, githubRepo: undefined, outputFormat: 'apk' }\n            : { ...config, buildApiKey: undefined, githubToken: undefined, githubRepo: undefined },\n          mode,\n        }),
+        body: JSON.stringify({
+          config: mode === 'demo'
+            ? { ...config, buildApiKey: undefined, githubToken: undefined, githubRepo: undefined, outputFormat: 'apk' }
+            : { ...config, buildApiKey: undefined, githubToken: undefined, githubRepo: undefined },
+          mode,
+        }),
       });
 
       const data = await readApiJson<{ buildId?: string; status?: BuildStatusResult['status']; provider?: string; error?: string }>(res);
