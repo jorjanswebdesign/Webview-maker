@@ -17,7 +17,7 @@ interface BuildPanelProps {
   isBuilding: boolean;
   onRefreshStatus: () => void;
   onOpenQrModal: () => void;
-  onBackToWizard?: () => void;\n  onDownloadArtifacts: () => void;
+  onBackToWizard?: () => void;\n  onDownloadArtifacts: () => void;\n  onDownloadProject: () => void;
 }
 
 export const BuildPanel: React.FC<BuildPanelProps> = ({
@@ -61,7 +61,7 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({
 
   const handleDownloadProjectZip = () => {
     if (!buildStatus?.projectZipUrl) return;
-    window.location.href = buildStatus.projectZipUrl;
+    onDownloadProject();
   };
 
   if (!buildStatus && !isBuilding) {
