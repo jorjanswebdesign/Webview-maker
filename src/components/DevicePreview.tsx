@@ -215,7 +215,7 @@ export const DevicePreview: React.FC<DevicePreviewProps> = ({ config }) => {
                     srcDoc={config.htmlContent || '<h1>Hello World</h1>'}
                     title="HTML Preview"
                     className="w-full flex-1 border-0 bg-white"
-                    sandbox="allow-scripts allow-same-origin allow-forms"
+                    sandbox="allow-scripts allow-forms"
                   />
                 )}
 
