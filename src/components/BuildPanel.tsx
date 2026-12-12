@@ -17,7 +17,9 @@ interface BuildPanelProps {
   isBuilding: boolean;
   onRefreshStatus: () => void;
   onOpenQrModal: () => void;
-  onBackToWizard?: () => void;\n  onDownloadArtifacts: () => void;\n  onDownloadProject: () => void;
+  onBackToWizard?: () => void;
+  onDownloadArtifacts: () => void;
+  onDownloadProject: () => void;
 }
 
 export const BuildPanel: React.FC<BuildPanelProps> = ({
