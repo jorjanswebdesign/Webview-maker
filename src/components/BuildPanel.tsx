@@ -28,6 +28,8 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({
   onRefreshStatus,
   onOpenQrModal,
   onBackToWizard,
+  onDownloadArtifacts,
+  onDownloadProject,
 }) => {
   const [copiedSha, setCopiedSha] = useState(false);
   const [copiedLogs, setCopiedLogs] = useState(false);
