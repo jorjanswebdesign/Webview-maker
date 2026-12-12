@@ -11,3 +11,7 @@ coverage/
 release.keystore
 *.keystore
 *.jks
+
+.vscode/
+
+.vscode/
