@@ -1,5 +1,5 @@
 interface VercelRequest { method?: string; url?: string; body?: unknown; query: Record<string, string | string[] | undefined>; }
-interface VercelResponse { status(code:number):VercelResponse; json(body:unknown):VercelResponse; send(body:string):VercelResponse; setHeader(name:string,value:string):void; redirect(status:number,url:string):VercelResponse; }
+interface VercelResponse { status(code:number):VercelResponse; json(body:unknown):VercelResponse; send(body:string):VercelResponse; setHeader(name:string,value:string):void; }
 import { randomBytes } from 'node:crypto';
 import { AppConfigSchema } from '../src/utils/validation.ts';
 const API='https://api.github.com', WORKFLOW='build-apk.yml', MAX_BYTES=58000;
@@ -37,7 +37,7 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
    if(!artifact)return res.status(404).send('Artifact missing or expired.');
    const d=await fetch(artifact.archive_download_url,{headers:headers(token),redirect:'manual'}),location=d.headers.get('location');
    if(d.status<300||d.status>=400||!location)return res.status(502).send('GitHub artifact download redirect unavailable.');
-   res.setHeader('Cache-Control','private, no-store');return res.redirect(302,location);
+   res.setHeader('Cache-Control','private, no-store');res.setHeader('Location',location);return res.status(302).send('Redirecting to build artifact.');
   }
   return json(res,404,{error:'API route not found.'});
  }catch(e){console.error('[vercel-api]',e);return json(res,500,{error:e instanceof Error?e.message:'Unexpected API error.'});}
