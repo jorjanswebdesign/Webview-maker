@@ -1,78 +1,54 @@
-# HTML to Android APK / AAB Builder
+# Webview Maker — Android APK/AAB Builder
 
-A production-grade, fully functional web application and build system that turns uploaded HTML (files, ZIP, URL, or pasted code) into genuine, signed, installable Android APK and AAB packages.
+Build Android packages from HTML or web content using a React + Vite configuration wizard and a GitHub Actions Android build worker.
 
-## Architecture
+## Deployment architecture
 
-```
-[React + Vite Frontend (10-Step Wizard)]
-       ↓ POST /api/build (multipart/form-data)
-[Express / Node 20 Server Engine]
-       ↓ writes config.json + assets into android-template/
-[Capacitor v6 Android Project + custom WebView Activity]
-       ↓ Assemble DEX + Binary AXML + Resource Tables + Apksigner
-[Signed APK / AAB + Complete Project ZIP]
-       ↓ Real-time status polling / SSE streaming (/api/status, /api/logs)
-[Download Signed APK + SHA-256 + QR Code Installation]
-```
+- **Vercel:** hosts the Vite frontend and serverless API routes under `/api`.
+- **GitHub Actions:** runs Java 17, Android SDK 34, Gradle, release signing and APK/AAB compilation.
+- **Artifacts:** GitHub Actions stores the generated APK/AAB files in a ZIP artifact for seven days.
+- **Job status:** the Vercel API reads workflow-run status from GitHub, so job state is not held in a serverless process's memory.
 
-## Features
+## Deploy to Vercel
 
-- **10-Step Wizard**:
-  1. **App Info**: Package name validation (`^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$`), min/target SDK, semantic versioning.
-  2. **Content Source**: Single HTML upload, ZIP with client-side JSZip inspection, Web URL, Pasted HTML, or Project folder.
-  3. **Theme**: Orientation (portrait/landscape/sensor), primary color injection into Android resources, status bar theme.
-  4. **Permissions**: Real mapping to Android `<uses-permission>` (Internet, Camera, Storage, Audio, Location, Notifications).
-  5. **Icon & Splash Assets**: Client-side canvas resizing to 512×512, mipmap densities (`mdpi`, `hdpi`, `xhdpi`, `xxhdpi`, `xxxhdpi`), MP4 intro video upload or YouTube embed.
-  6. **Splash Screen**: Configurable duration, loop/play-once behavior, skip on tap.
-  7. **WebView Settings**: Real mapping to Android `WebSettings` (`javaScriptEnabled`, `domStorageEnabled`, `allowFileAccess`, `builtInZoomControls`, `cacheMode`, `mixedContentMode`, `geolocationEnabled`, `setWebContentsDebuggingEnabled`, `addJavascriptInterface`).
-  8. **AdMob**: Real Google Mobile Ads dependency injection and meta-data with test ad unit toggle.
-  9. **Summary**: Full audit with jump links.
-  10. **Output & Signing**: APK / AAB choice, release signing with keystore, and GitHub Actions worker option.
-- **Real Build Panel**:
-  - Live log streaming without fake timers or mocked progress.
-  - Verification of binary APK structure, SHA-256 checksum, and file size.
-  - Direct APK download with `Content-Type: application/vnd.android.package-archive`.
-  - Android device installation QR code.
-  - "Download Android Studio Source Project (.zip)" to open directly in Android Studio or compile with `./gradlew assembleRelease`.
+1. Import this repository into Vercel and select the Vite framework.
+2. Set these environment variables in Vercel Project Settings → Environment Variables:
+   - `BUILD_API_KEY`: a long random private key; enter the same value in Step 10 of the builder.
+   - `GH_TOKEN`: fine-grained GitHub token with **Actions: Read and write**, **Contents: Read-only**, and Metadata read access for this repository.
+   - `GITHUB_REPO`: `jorjanswebdesign/Webview-maker`
+   - `GITHUB_BUILD_REF`: `main` (or the branch that contains the Android worker workflow).
+3. Deploy. The Vercel build uses `bun install --frozen-lockfile` and `bun run build`.
+4. Ensure the `Android Build Worker` workflow is enabled in GitHub Actions.
 
-## Deployment & Setup
+## GitHub release-signing secrets
 
-### 1. Local Development
+For a stable production signing identity, configure these repository secrets under Settings → Secrets and variables → Actions:
+
+- `KEYSTORE_BASE64`: Base64-encoded release keystore.
+- `KEYSTORE_PASS`: keystore password.
+- `KEY_ALIAS`: key alias.
+- `KEY_PASS`: private-key password.
+
+Do not put signing keys, passwords, or GitHub tokens in source code, Vite variables, browser configuration, or committed `.env` files. If no keystore secret is configured, the workflow creates an ephemeral key for testing; that key cannot sign future app updates.
+
+## Local frontend development
+
 ```bash
-npm install
-npm run dev
-# Opens at http://localhost:3000
+bun install
+bun run dev
 ```
 
-### 2. GitHub Actions Build Worker Setup (Optional / Production)
-1. Fork or push this repository to GitHub.
-2. In your GitHub repository, navigate to **Settings > Secrets and variables > Actions**.
-3. Add the following repository secrets:
-   - `KEYSTORE_BASE64`: Base64 string of your release keystore (`cat release.jks | base64 -w 0`)
-   - `KEYSTORE_PASS`: Password for keystore
-   - `KEY_ALIAS`: Alias of your signing key (e.g. `myapp`)
-   - `CALLBACK_URL`: Webhook URL of your deployed app (`https://your-domain.com/api/callback`)
-4. In your app environment or wizard settings, configure:
-   - `GH_TOKEN`: GitHub Personal Access Token with `repo` and `workflow` permissions
-   - `GITHUB_REPO`: `owner/repository-name`
+The legacy Express server is retained for local development only. Production Vercel API requests are handled by `api/[...path].ts` and dispatched to GitHub Actions.
 
-### 3. Vercel Deployment
-```bash
-# Set environment variables in Vercel project settings
-vercel env add KEYSTORE_BASE64
-vercel env add KEYSTORE_PASS
-vercel env add KEY_ALIAS
-vercel env add GH_TOKEN
-vercel env add CALLBACK_URL
+## Build artifact behavior
 
-# Deploy to production
-vercel --prod
-```
+The build console downloads the GitHub Actions artifact ZIP. Extract it to access the APK and/or AAB. Artifacts expire after seven days; configure a longer retention period in the workflow if required.
 
-## Security & Verification
+## Security notes
 
-- Server-side Zod validation rejects invalid package names (`com.1bad..name` returns 400).
-- 50MB file size ceiling and path traversal prevention (`../`).
-- Rate-limited build dispatch per IP.
-- Keystores and private signing keys are never exposed to the client.
+- API validates app configuration with the shared Zod schema.
+- GitHub token is read only from Vercel server environment variables.
+- Build dispatch requires the owner-provided `BUILD_API_KEY`; do not share it with untrusted users.
+- Signing credentials are read only from GitHub Actions repository secrets.
+- Large configurations are rejected before dispatch to respect GitHub workflow input limits.
+- Never reuse the signing key previously committed to this repository. Rotate/revoke it if it was used for a published app.

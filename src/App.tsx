@@ -17,6 +17,22 @@ import { QRCodeModal } from './components/QRCodeModal.tsx';
 import { DocsView } from './components/DocsView.tsx';
 import { ChevronLeft, ChevronRight, CheckCircle2, Hammer, Terminal, Smartphone } from 'lucide-react';
 
+async function readApiJson<T>(response: Response): Promise<T> {
+  const body = await response.text();
+  const contentType = response.headers.get('content-type') || '';
+  if (!contentType.toLowerCase().includes('application/json')) {
+    const preview = body.replace(/\\s+/g, ' ').slice(0, 180);
+    throw new Error(
+      `API returned non-JSON content (HTTP ${response.status}, ${contentType || 'unknown content type'}). ${preview || 'Empty response'}`,
+    );
+  }
+  try {
+    return JSON.parse(body) as T;
+  } catch {
+    throw new Error(`API returned invalid JSON (HTTP ${response.status}).`);
+  }
+}
+
 const DEFAULT_CONFIG: AppConfig = {
   appName: 'My Modern Web App',
   packageName: 'com.app.mywebapp',
@@ -148,8 +164,7 @@ const DEFAULT_CONFIG: AppConfig = {
   outputFormat: 'apk',
   keystoreType: 'default',
   keyAlias: 'myapp',
-  keystoreBase64: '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',
-  buildWorkerMode: 'direct',
+  buildWorkerMode: 'github_actions',
 };
 
 export default function App() {
@@ -215,7 +230,7 @@ export default function App() {
     try {
       const res = await fetch(`/api/status?buildId=${encodeURIComponent(buildId)}`);
       if (res.ok) {
-        const data: BuildStatusResult = await res.json();
+        const data = await readApiJson<BuildStatusResult>(res);
         setBuildStatus(data);
 
         if (data.status === 'success') {
@@ -253,11 +268,12 @@ export default function App() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'x-build-key': config.buildApiKey || '',
         },
         body: JSON.stringify(config),
       });
 
-      const data = await res.json();
+      const data = await readApiJson<{ buildId?: string; status?: BuildStatusResult['status']; provider?: string; error?: string }>(res);
 
       if (!res.ok) {
         setIsBuilding(false);
@@ -274,17 +290,21 @@ export default function App() {
         return;
       }
 
+      if (!data.buildId || !data.status) {
+        throw new Error('Build API response is missing buildId or status.');
+      }
+
       setBuildStatus({
         buildId: data.buildId,
         status: data.status,
         progress: 10,
-        logs: [`[${new Date().toISOString()}] Build job ${data.buildId} queued on provider: ${data.provider}`],
+        logs: [`[${new Date().toISOString()}] Build job ${data.buildId} queued on provider: ${data.provider || 'GitHub Actions'}`],
         timestamp: Date.now(),
       });
 
       // Start real polling loop with chained setTimeout
       activePollingRef.current = true;
-      setTimeout(() => pollStatus(data.buildId), 1500);
+      setTimeout(() => pollStatus(data.buildId as string), 1500);
     } catch (err: any) {
       setIsBuilding(false);
       setValidationError(err.message || 'Network error triggering build');

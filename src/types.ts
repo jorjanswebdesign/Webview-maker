@@ -89,6 +89,9 @@ export interface AppConfig {
   keyAlias?: string;
   keyPass?: string;
 
+  // Build access key entered by the owner and checked by the server.
+  buildApiKey?: string;
+
   // Remote / Worker configuration
   buildWorkerMode: 'direct' | 'github_actions';
   githubRepo?: string;
