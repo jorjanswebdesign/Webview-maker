@@ -468,14 +468,7 @@ export default function App() {
                       Next Step <ChevronRight className="w-4 h-4" />
                     </button>
                   ) : (
-                    <button
-                      type="button"
-                      onClick={() => handleStartBuild('production')}
-                      disabled={isBuilding}
-                      className="px-6 py-2.5 text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition-colors flex items-center gap-1.5 shadow-md shadow-emerald-600/20"
-                    >
-                      <Hammer className="w-4 h-4" /> Build Signed Package
-                    </button>
+                    <span className="text-xs text-slate-500">Choose a build option in Step 10.</span>
                   )}
                 </div>
               </div>
