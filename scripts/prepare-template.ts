@@ -101,8 +101,8 @@ export function prepareAndroidTemplate(config: BuildConfigPayload, targetDir: st
   const stringsXmlPath = path.join(resDir, 'values', 'strings.xml');
   const stringsXml = `<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">${escapeXml(config.appName)}</string>
-    <string name="title_activity_main">${escapeXml(config.appName)}</string>
+    <string name="app_name">${escapeXml(displayAppName)}</string>
+    <string name="title_activity_main">${escapeXml(displayAppName)}</string>
     <string name="package_name">${config.packageName}</string>
 </resources>`;
   fs.writeFileSync(stringsXmlPath, stringsXml, 'utf-8');
