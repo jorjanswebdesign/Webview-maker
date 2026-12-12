@@ -165,6 +165,25 @@ export function prepareAndroidTemplate(config: BuildConfigPayload, targetDir: st
 
   fs.writeFileSync(buildGradlePath, buildGradle, 'utf-8');
 
+  // Keep Kotlin source packages aligned with the generated Android namespace.
+  // Otherwise generated R references point at the requested package while the
+  // source files still compile in the template's original package.
+  const javaRoot = path.join(appSrcDir, 'java');
+  function rewriteKotlinPackages(dir: string) {
+    if (!fs.existsSync(dir)) return;
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const entryPath = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        rewriteKotlinPackages(entryPath);
+      } else if (entry.isFile() && entry.name.endsWith('.kt')) {
+        const source = fs.readFileSync(entryPath, 'utf-8');
+        const updated = source.replace(/^package\\s+[A-Za-z0-9_.]+/m, `package ${config.packageName}`);
+        if (updated !== source) fs.writeFileSync(entryPath, updated, 'utf-8');
+      }
+    }
+  }
+  rewriteKotlinPackages(javaRoot);
+
   // 8. Write Icon to mipmap folders if provided
   if (config.iconBase64) {
     try {
