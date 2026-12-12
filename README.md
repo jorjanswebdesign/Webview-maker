@@ -13,12 +13,29 @@ Build Android packages from HTML or web content using a React + Vite configurati
 
 1. Import this repository into Vercel and select the Vite framework.
 2. Set these environment variables in Vercel Project Settings → Environment Variables:
-   - `BUILD_API_KEY`: a long random private key; enter the same value in Step 10 of the builder.
-   - `GH_TOKEN`: fine-grained GitHub token with **Actions: Read and write**, **Contents: Read-only**, and Metadata read access for this repository.
-   - `GITHUB_REPO`: `jorjanswebdesign/Webview-maker`
-   - `GITHUB_BUILD_REF`: `main` (or the branch that contains the Android worker workflow).
+   - `GH_TOKEN`: fine-grained GitHub token with **Actions: Read and write**, **Contents: Read-only**, and Metadata read access for the worker repository.
+   - `GITHUB_REPO`: `jorjanswebdesign/Webview-maker` (or your worker fork).
+   - `GITHUB_BUILD_REF`: `main` (or the branch containing the worker workflow).
+   - `BUILD_API_KEY`: optional private owner key for hosted production builds. Use a long random value; trusted users enter it in Step 10.
+   - `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`: required for the public demo's durable limit of 3 builds per IP per hour. Create a free Upstash Redis database and copy its REST URL/token.
 3. Deploy. The Vercel build uses `bun install --frozen-lockfile` and `bun run build`.
 4. Ensure the `Android Build Worker` workflow is enabled in GitHub Actions.
+
+### Public demo usage
+
+Open the builder, complete the wizard, choose APK in Step 10, then click **Build Demo APK (free, temporary key)**. No `BUILD_API_KEY` is required. Demo dispatch uses the hosted worker's `GH_TOKEN` / `GITHUB_REPO`, enforces 3 builds per IP per hour using Upstash, and always generates an ephemeral signing key. The installed app name is suffixed with `(DEMO)`. Demo APKs are for testing only and cannot receive updates signed with a later temporary key.
+
+### Use your own GitHub token
+
+In Step 10, enter both:
+- A fine-grained GitHub Personal Access Token scoped to your worker repository with **Actions: Read and write**, **Contents: Read-only**, and Metadata read access.
+- Repository in `owner/repo` format.
+
+The repository must contain the `.github/workflows/build-apk.yml` workflow and the matching `android-template/` and `scripts/prepare-template.ts` project files. The token is sent from the browser only for the build dispatch, status polling, and artifact downloads. The API does not write it to storage, logs, workflow inputs, or build configuration. Clear both fields to use the hosted worker. Your browser session must remain open with those credentials in memory to poll and download a user-owned build.
+
+### Self-hosting / private production API key
+
+For the hosted production worker, configure `BUILD_API_KEY`, `GH_TOKEN`, `GITHUB_REPO`, and `GITHUB_BUILD_REF` in Vercel. Enter the same private key in Step 10 and choose **Build Production APK / AAB**. Production builds use the repository's configured release keystore secrets when present. Never expose `BUILD_API_KEY` in client-side environment variables or commit it to the repository. If you use your own GitHub token, the private API key is not required.
 
 ## GitHub release-signing secrets
 
@@ -42,13 +59,13 @@ The legacy Express server is retained for local development only. Production Ver
 
 ## Build artifact behavior
 
-The build console downloads the GitHub Actions artifact ZIP. Extract it to access the APK and/or AAB. Artifacts expire after seven days; configure a longer retention period in the workflow if required.
+The build console offers both the APK/AAB artifact ZIP and the configured Android Studio project source ZIP. Both are retained by GitHub Actions for seven days; download and keep local copies before expiry. If an artifact expires, run the build again.
 
 ## Security notes
 
 - API validates app configuration with the shared Zod schema.
-- GitHub token is read only from Vercel server environment variables.
-- Build dispatch requires the owner-provided `BUILD_API_KEY`; do not share it with untrusted users.
+- The hosted GitHub token is read only from Vercel server environment variables. User-supplied tokens are request-scoped and are never logged or persisted.
+- Hosted production dispatch requires the owner-provided `BUILD_API_KEY`; own-token production dispatch does not. Public demo builds use Upstash rate limiting.
 - Signing credentials are read only from GitHub Actions repository secrets.
 - Large configurations are rejected before dispatch to respect GitHub workflow input limits.
 - Never reuse the signing key previously committed to this repository. Rotate/revoke it if it was used for a published app.
