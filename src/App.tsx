@@ -173,7 +173,8 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<'wizard' | 'logs' | 'docs' | 'preview'>('wizard');
 
   const [buildStatus, setBuildStatus] = useState<BuildStatusResult | null>(null);
-  const [isBuilding, setIsBuilding] = useState<boolean>(false);\n  const [activeBuildMode, setActiveBuildMode] = useState<'demo' | 'production'>('production');
+  const [isBuilding, setIsBuilding] = useState<boolean>(false);
+  const [activeBuildMode, setActiveBuildMode] = useState<'demo' | 'production'>('production');
   const [validationError, setValidationError] = useState<string | null>(null);
   const [isQrModalOpen, setIsQrModalOpen] = useState<boolean>(false);
 
@@ -228,7 +229,11 @@ export default function App() {
     if (!activePollingRef.current) return;
 
     try {
-      const res = await fetch(`/api/status?buildId=${encodeURIComponent(buildId)}`, { headers: {\n        'x-github-token': config.githubToken || '',\n        'x-github-repo': config.githubRepo || '',\n        'x-build-mode': activeBuildMode,\n      } });
+      const res = await fetch(`/api/status?buildId=${encodeURIComponent(buildId)}`, { headers: {
+        'x-github-token': config.githubToken || '',
+        'x-github-repo': config.githubRepo || '',
+        'x-build-mode': activeBuildMode,
+      } });
       if (res.ok) {
         const data = await readApiJson<BuildStatusResult>(res);
         setBuildStatus(data);
@@ -524,7 +529,15 @@ export default function App() {
                   pollStatus(buildStatus.buildId);
                 }
               }}
-              onOpenQrModal={() => setIsQrModalOpen(true)}\n              onDownloadArtifacts={async () => {\n                if (!buildStatus?.downloadUrl) return;\n                const response = await fetch(buildStatus.downloadUrl, { headers: { 'x-github-token': config.githubToken || '', 'x-github-repo': config.githubRepo || '', 'x-build-mode': activeBuildMode } });\n                if (!response.ok) throw new Error('Download failed. The artifact may have expired after 7 days.');\n                const blob = await response.blob();\n                const url = URL.createObjectURL(blob);\n                const anchor = document.createElement('a'); anchor.href = url; anchor.download = `webview-maker-${buildStatus.buildId}.zip`; anchor.click(); URL.revokeObjectURL(url);\n              }}
+              onOpenQrModal={() => setIsQrModalOpen(true)}
+              onDownloadArtifacts={async () => {
+                if (!buildStatus?.downloadUrl) return;
+                const response = await fetch(buildStatus.downloadUrl, { headers: { 'x-github-token': config.githubToken || '', 'x-github-repo': config.githubRepo || '', 'x-build-mode': activeBuildMode } });
+                if (!response.ok) throw new Error('Download failed. The artifact may have expired after 7 days.');
+                const blob = await response.blob();
+                const url = URL.createObjectURL(blob);
+                const anchor = document.createElement('a'); anchor.href = url; anchor.download = `webview-maker-${buildStatus.buildId}.zip`; anchor.click(); URL.revokeObjectURL(url);
+              }}
             />
           </div>
         )}
