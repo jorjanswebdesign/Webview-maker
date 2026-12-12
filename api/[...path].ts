@@ -95,7 +95,7 @@ async function allowDemo(req: VercelRequest): Promise<{ allowed: boolean; retryA
     throw new Error(`Public demo builds are not enabled yet. The site owner must configure UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN for reliable rate limiting. See Deploy to Vercel: ${README_URL}`);
   }
   const forwarded = header(req, 'x-forwarded-for').split(',')[0].trim();
-  const ip = forwarded || header(req, 'x-real-ip') || 'unknown';
+  const ip = header(req, 'x-real-ip') || forwarded || 'unknown';
   const key = createHash('sha256').update(ip).digest('hex');
   const now = Date.now();
   const redisKey = `webview-maker:demo:${key}:${Math.floor(now / DEMO_WINDOW_MS)}`;
@@ -211,6 +211,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
     return send(res, 404, { error: 'API route not found.' });
   } catch (error) {
-    return send(res, 500, buildError(error));
+    const payload = buildError(error);
+    const status = payload.error.includes('not configured') || payload.error.includes('not enabled yet') ? 503 : 500;
+    return send(res, status, payload);
   }
 }
