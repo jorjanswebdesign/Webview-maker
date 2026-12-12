@@ -147,7 +147,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const parsed = AppConfigSchema.safeParse(configInput);
       if (!parsed.success) return send(res, 400, { error: 'Configuration validation failed.', issues: parsed.error.issues });
       const config = parsed.data;
-      const safeConfig = { ...config, buildApiKey: undefined, githubToken: undefined, githubRepo: undefined, keystoreBase64: undefined, keystorePass: undefined, keyPass: undefined };
+      const safeConfig = { ...config, demoMode: mode === 'demo', buildApiKey: undefined, githubToken: undefined, githubRepo: undefined, keystoreBase64: undefined, keystorePass: undefined, keyPass: undefined };
       const configJson = JSON.stringify(safeConfig);
       if (Buffer.byteLength(configJson, 'utf8') > MAX_CONFIG_BYTES) {
         return send(res, 413, { error: 'Build configuration exceeds the 58 KB GitHub workflow input limit. Use a remote HTTPS URL for large web content.' });
