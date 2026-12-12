@@ -47,7 +47,7 @@ export interface BuildConfigPayload {
 }
 
 export function prepareAndroidTemplate(config: BuildConfigPayload, targetDir: string = templateDir) {
-  console.log(`[prepare-template] Preparing Android project for ${config.packageName} (${config.appName})...`);
+  const displayAppName = config.demoMode ? `${config.appName} (DEMO)` : config.appName;\n  console.log(`[prepare-template] Preparing Android project for ${config.packageName} (${displayAppName})...`);
 
   const appSrcDir = path.join(targetDir, 'app', 'src', 'main');
   const assetsDir = path.join(appSrcDir, 'assets');
