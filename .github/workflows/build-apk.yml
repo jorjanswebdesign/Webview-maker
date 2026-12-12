@@ -1,5 +1,5 @@
 name: Android Build Worker
-run-name: APK Build: ${{ inputs.jobId }}
+run-name: "APK Build: ${{ inputs.jobId }}"
 on:
   workflow_dispatch:
     inputs:
@@ -28,6 +28,8 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.2'
       - uses: android-actions/setup-android@v3
       - name: Install Android SDK
         run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
