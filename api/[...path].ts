@@ -184,7 +184,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         logs: [`GitHub Actions workflow: ${run.status}`, run.conclusion ? `Build result: ${run.conclusion}` : 'Android build is processing.'],
         timestamp: new Date(run.created_at).getTime(), provider: 'github', mode,
       };
-      if (status === 'success') result.downloadUrl = `/api/download?buildId=${encodeURIComponent(buildId)}`;
+      if (status === 'success') {\n        result.downloadUrl = `/api/download?buildId=${encodeURIComponent(buildId)}`;\n        result.projectZipUrl = `/api/download?buildId=${encodeURIComponent(buildId)}&kind=project`;\n      }
       if (status === 'failed') result.error = 'GitHub Actions build failed. Open the workflow run in the selected repository to inspect logs.';
       return send(res, 200, result);
     }
