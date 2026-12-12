@@ -1,6 +1,6 @@
 import React from 'react';
 import type { AppConfig, OutputFormat } from '../types.ts';
-import { Package, Github, Hammer, ShieldCheck, AlertCircle } from 'lucide-react';
+import { Github, Hammer, ShieldCheck, AlertCircle, KeyRound } from 'lucide-react';
 
 interface Step10Props {
   config: AppConfig;
@@ -51,6 +51,24 @@ export const Step10Output: React.FC<Step10Props> = ({
             </button>
           ))}
         </div>
+      </div>
+
+      <div className="space-y-3 p-5 rounded-xl bg-slate-900/60 border border-slate-800">
+        <div className="flex items-center gap-2">
+          <KeyRound className="w-4 h-4 text-blue-400" />
+          <span className="text-sm font-semibold text-slate-200">Build Access Key</span>
+        </div>
+        <p className="text-xs text-slate-400">
+          Enter the same private BUILD_API_KEY value configured in Vercel. This prevents anonymous visitors from using your GitHub Actions build minutes.
+        </p>
+        <input
+          type="password"
+          autoComplete="off"
+          value={config.buildApiKey || ''}
+          onChange={(event) => onChange({ buildApiKey: event.target.value })}
+          placeholder="Paste your Vercel BUILD_API_KEY"
+          className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-sm text-slate-200 font-mono"
+        />
       </div>
 
       <div className="space-y-3 p-5 rounded-xl bg-slate-900/60 border border-slate-800">
