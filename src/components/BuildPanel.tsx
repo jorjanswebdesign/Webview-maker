@@ -17,7 +17,7 @@ interface BuildPanelProps {
   isBuilding: boolean;
   onRefreshStatus: () => void;
   onOpenQrModal: () => void;
-  onBackToWizard?: () => void;
+  onBackToWizard?: () => void;\n  onDownloadArtifacts: () => void;
 }
 
 export const BuildPanel: React.FC<BuildPanelProps> = ({
@@ -56,7 +56,7 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({
   };
 
   const handleDownloadApk = () => {
-    if (buildStatus?.downloadUrl) window.location.href = buildStatus.downloadUrl;
+    if (buildStatus?.downloadUrl) void onDownloadArtifacts();
   };
 
   const handleDownloadProjectZip = () => {
@@ -179,7 +179,7 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({
         {isSuccess && (
           <div className="pt-4 border-t border-slate-800 grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="text-xs text-slate-400 flex items-center">
-              Download the artifact ZIP and extract the APK/AAB. GitHub retains artifacts for 7 days.
+              Download the artifact ZIP and extract the APK/AAB. GitHub deletes it after 7 days; save a local copy now.
             </div>
 
             <div className="flex flex-col justify-end gap-2.5">
