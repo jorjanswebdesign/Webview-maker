@@ -11,6 +11,11 @@ on:
         description: JSON application configuration
         required: true
         type: string
+      demoMode:
+        description: Use temporary demo signing key (testing only)
+        required: true
+        default: "false"
+        type: string
 permissions:
   contents: read
   actions: read
@@ -43,6 +48,7 @@ jobs:
           bunx tsx scripts/prepare-template.ts --config="$RUNNER_TEMP/build-config.json"
           bun -e 'const cfg = JSON.parse(await Bun.file(process.env.RUNNER_TEMP + "/build-config.json").text()); console.log("OUTPUT_FORMAT=" + cfg.outputFormat);' >> "$GITHUB_ENV"
       - name: Configure signing
+        if: ${{ inputs.demoMode != 'true' }}
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
@@ -58,6 +64,14 @@ jobs:
             echo "KEYSTORE_PASS=android" >> "$GITHUB_ENV"
             echo "KEY_PASS=android" >> "$GITHUB_ENV"
           fi
+      - name: Configure temporary demo signing
+        if: ${{ inputs.demoMode == 'true' }}
+        run: |
+          STORE="android-template/app/release.jks"
+          keytool -genkeypair -v -keystore "$STORE" -storepass android -keypass android -alias demo -keyalg RSA -keysize 2048 -validity 30 -dname "CN=Webview Maker Demo,O=Webview Maker,C=PH"
+          echo "KEYSTORE_PASS=android" >> "$GITHUB_ENV"
+          echo "KEY_PASS=android" >> "$GITHUB_ENV"
+          echo "KEY_ALIAS=demo" >> "$GITHUB_ENV"
       - name: Generate Gradle wrapper
         working-directory: android-template
         run: gradle wrapper --gradle-version 8.2
