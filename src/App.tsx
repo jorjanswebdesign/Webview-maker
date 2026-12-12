@@ -290,17 +290,21 @@ export default function App() {
         return;
       }
 
+      if (!data.buildId || !data.status) {
+        throw new Error('Build API response is missing buildId or status.');
+      }
+
       setBuildStatus({
         buildId: data.buildId,
         status: data.status,
         progress: 10,
-        logs: [`[${new Date().toISOString()}] Build job ${data.buildId} queued on provider: ${data.provider}`],
+        logs: [`[${new Date().toISOString()}] Build job ${data.buildId} queued on provider: ${data.provider || 'GitHub Actions'}`],
         timestamp: Date.now(),
       });
 
       // Start real polling loop with chained setTimeout
       activePollingRef.current = true;
-      setTimeout(() => pollStatus(data.buildId), 1500);
+      setTimeout(() => pollStatus(data.buildId as string), 1500);
     } catch (err: any) {
       setIsBuilding(false);
       setValidationError(err.message || 'Network error triggering build');
