@@ -47,7 +47,8 @@ export interface BuildConfigPayload {
 }
 
 export function prepareAndroidTemplate(config: BuildConfigPayload, targetDir: string = templateDir) {
-  const displayAppName = config.demoMode ? `${config.appName} (DEMO)` : config.appName;\n  console.log(`[prepare-template] Preparing Android project for ${config.packageName} (${displayAppName})...`);
+  const displayAppName = config.demoMode ? `${config.appName} (DEMO)` : config.appName;
+  console.log(`[prepare-template] Preparing Android project for ${config.packageName} (${displayAppName})...`);
 
   const appSrcDir = path.join(targetDir, 'app', 'src', 'main');
   const assetsDir = path.join(appSrcDir, 'assets');
@@ -123,7 +124,10 @@ export function prepareAndroidTemplate(config: BuildConfigPayload, targetDir: st
 
   manifest = manifest.replace(
     /<!-- Permissions will be generated dynamically -->[\s\S]*?<application/,
-    `<!-- Permissions will be generated dynamically -->\n${permLines}\n\n    <application`
+    `<!-- Permissions will be generated dynamically -->
+${permLines}
+
+    <application`
   );
 
   // Screen orientation
@@ -137,9 +141,11 @@ export function prepareAndroidTemplate(config: BuildConfigPayload, targetDir: st
 
   // AdMob Application ID meta-data
   if (config.ads?.enabled && config.ads.appId) {
-    const admobMeta = `\n        <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="${config.ads.appId}" />`;
+    const admobMeta = `
+        <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="${config.ads.appId}" />`;
     if (!manifest.includes('com.google.android.gms.ads.APPLICATION_ID')) {
-      manifest = manifest.replace('</application>', `${admobMeta}\n    </application>`);
+      manifest = manifest.replace('</application>', `${admobMeta}
+    </application>`);
     }
   }
 
@@ -159,7 +165,8 @@ export function prepareAndroidTemplate(config: BuildConfigPayload, targetDir: st
   if (config.ads?.enabled) {
     const admobDep = `implementation 'com.google.android.gms:play-services-ads:23.0.0'`;
     if (!buildGradle.includes('play-services-ads')) {
-      buildGradle = buildGradle.replace('dependencies {', `dependencies {\n    ${admobDep}`);
+      buildGradle = buildGradle.replace('dependencies {', `dependencies {
+    ${admobDep}`);
     }
   }
 
