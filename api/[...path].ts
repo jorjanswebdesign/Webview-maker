@@ -129,8 +129,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const body = parseBody(req.body);
       const configInput = body?.config || body;
       const mode = body?.mode === 'demo' ? 'demo' : 'production';
-      if (mode !== 'demo' && !isAuthorized(req) && !header(req, 'x-github-token')) {
-        return send(res, 401, { error: 'Production builds require the private BUILD_API_KEY or your own GitHub token and repository.' });
+      if (mode !== 'demo' && !header(req, 'x-github-token')) {
+        if (!process.env.BUILD_API_KEY) return send(res, 503, { error: `Hosted production builds are not configured: BUILD_API_KEY is missing. The site owner must also set GH_TOKEN and GITHUB_REPO for the hosted worker. See Deploy to Vercel: ${README_URL}`, helpUrl: README_URL });
+        if (!isAuthorized(req)) return send(res, 401, { error: 'Invalid production access key. Enter the owner-provided BUILD_API_KEY or use your own GitHub token and repository.' });
       }
       const parsed = AppConfigSchema.safeParse(configInput);
       if (!parsed.success) return send(res, 400, { error: 'Configuration validation failed.', issues: parsed.error.issues });
@@ -197,7 +198,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const run = await findBuildRun(owner, repository, token, buildId);
       if (!run || run.status !== 'completed' || run.conclusion !== 'success') return res.status(404).send('Build artifact is not ready.');
       const artifacts = await githubJson(`${GITHUB_API}/repos/${owner}/${repository}/actions/runs/${run.id}/artifacts`, token);
-      const artifact = (artifacts.artifacts || []).find((item: any) => item.name === `app-release-${buildId}` && !item.expired);
+      const kind = String(req.query.kind || 'app');
+      const artifactName = kind === 'project' ? `android-studio-project-${buildId}` : `app-release-${buildId}`;
+      const artifact = (artifacts.artifacts || []).find((item: any) => item.name === artifactName && !item.expired);
       if (!artifact) return res.status(410).send('Build artifact is missing or expired. GitHub retains it for seven days; rebuild to create a new artifact.');
       const download = await fetch(artifact.archive_download_url, { headers: githubHeaders(token), redirect: 'manual' });
       const location = download.headers.get('location');
