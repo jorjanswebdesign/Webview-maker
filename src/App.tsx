@@ -289,6 +289,22 @@ export default function App() {
       if (requestBytes > 4 * 1024 * 1024) {
         throw new Error('Build request is too large for Vercel (over 4 MB). Remove the embedded intro video or other large embedded media, then try again. For large website content, use a hosted HTTPS URL instead of pasting the full HTML.');
       }
+      const workflowConfig = mode === 'demo'
+        ? { ...config, buildApiKey: undefined, githubToken: undefined, githubRepo: undefined, outputFormat: 'apk' }
+        : { ...config, buildApiKey: undefined, githubToken: undefined, githubRepo: undefined };
+      const workflowConfigBytes = new TextEncoder().encode(JSON.stringify({
+        ...workflowConfig,
+        demoMode: mode === 'demo',
+        buildApiKey: undefined,
+        githubToken: undefined,
+        githubRepo: undefined,
+        keystoreBase64: undefined,
+        keystorePass: undefined,
+        keyPass: undefined,
+      })).byteLength;
+      if (workflowConfigBytes > 58_000) {
+        throw new Error('Build configuration exceeds the 58 KB GitHub workflow input limit. Use a hosted HTTPS URL instead of pasting large HTML, and remove embedded media or oversized images.');
+      }
 
       const res = await fetch('/api/build', {
         method: 'POST',
