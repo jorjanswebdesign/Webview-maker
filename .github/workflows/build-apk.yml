@@ -113,4 +113,4 @@ jobs:
           path: artifacts/*
           if-no-files-found: error
           retention-days: 7
-\n      - name: Upload configured Android Studio project\n        uses: actions/upload-artifact@v4\n        with:\n          name: android-studio-project-${{ inputs.jobId }}\n          path: android-template/\n          if-no-files-found: error\n          retention-days: 7\n
+\n      - name: Upload configured Android Studio project\n        uses: actions/upload-artifact@v4\n        with:\n          name: android-studio-project-${{ inputs.jobId }}\n          path: |\n            android-template/\n            !android-template/app/release.jks\n          if-no-files-found: error\n          retention-days: 7\n
