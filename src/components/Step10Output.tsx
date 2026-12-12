@@ -18,6 +18,7 @@ export const Step10Output: React.FC<Step10Props> = ({ config, onChange, onStartB
   ];
   const validation = AppConfigSchema.safeParse(config);
   const valid = validation.success;
+  const validationIssues = validation.success ? [] : validation.error.issues;
   const hasCustomGithub = Boolean(config.githubToken?.trim() && config.githubRepo?.trim());
   return <div className="space-y-6">
     <div>
@@ -57,7 +58,7 @@ export const Step10Output: React.FC<Step10Props> = ({ config, onChange, onStartB
       <p className="text-xs text-slate-500">Demo builds use a temporary key, are labeled DEMO / TESTING ONLY, and are limited to 3 per IP per hour.</p>
     </section>
     {validationError && <div className="p-4 rounded-lg bg-rose-950/20 border border-rose-800/40 text-rose-300 flex items-start gap-3 text-xs"><AlertCircle className="w-4 h-4 shrink-0 mt-0.5" /><span>{validationError}</span></div>}
-    {!valid && <p className="text-xs text-amber-300">Complete required fields before building: {validation.error.issues.slice(0, 3).map(issue => issue.message).join(' · ')}</p>}
+    {!valid && <p className="text-xs text-amber-300">Complete required fields before building: {validationIssues.slice(0, 3).map(issue => issue.message).join(' · ')}</p>}
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
       <button type="button" onClick={() => onStartBuild('demo')} disabled={isBuilding || !valid || config.outputFormat !== 'apk' || Boolean(config.githubToken || config.githubRepo)}
         className="py-4 px-4 bg-gradient-to-r from-emerald-700 to-teal-700 hover:from-emerald-600 hover:to-teal-600 disabled:opacity-40 text-white font-semibold rounded-xl flex items-center justify-center gap-2 text-sm">
