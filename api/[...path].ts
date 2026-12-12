@@ -24,7 +24,7 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
   if(route==='status'&&req.method==='GET'){
    const id=String(req.query.buildId||'');if(!/^build_[a-f0-9]{16}$/.test(id))return json(res,400,{error:'Invalid buildId.'});
    const {token,repo}=settings(),[owner,name]=repo.split('/'),runs=await get(`${API}/repos/${owner}/${name}/actions/workflows/${WORKFLOW}/runs?event=workflow_dispatch&per_page=100`,token);
-   const run=(runs.workflow_runs||[]).find((x:any)=>(x.display_title===`APK Build: ${id}`||(x.display_title===`APK Build: ${id}`||x.name===`APK Build: ${id}`)));if(!run)return json(res,404,{error:'Build run not found yet.'});
+   const run=(runs.workflow_runs||[]).find((x:any)=>(x.display_title===`APK Build: ${id}`||(x.display_title===`APK Build: ${id}`||(x.display_title===`APK Build: ${id}`||x.name===`APK Build: ${id}`))));if(!run)return json(res,404,{error:'Build run not found yet.'});
    const status=run.status==='completed'?(run.conclusion==='success'?'success':'failed'):(run.status==='in_progress'?'running':'queued');
    const out:any={buildId:id,status,progress:status==='success'?100:status==='failed'?0:status==='running'?55:10,logs:[`GitHub Actions: ${run.status}`,run.conclusion?`Conclusion: ${run.conclusion}`:'Android build in progress.'],timestamp:new Date(run.created_at).getTime(),provider:'github'};
    if(status==='success')out.downloadUrl=`/api/download?buildId=${id}`;if(status==='failed')out.error='GitHub Actions build failed. Inspect the workflow run logs.';return json(res,200,out);
