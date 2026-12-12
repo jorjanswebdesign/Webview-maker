@@ -311,6 +311,28 @@ export default function App() {
     }
   };
 
+  const downloadBuildFile = async (kind: 'app' | 'project') => {
+    if (!buildStatus?.buildId) return;
+    const url = `/api/download?buildId=${encodeURIComponent(buildStatus.buildId)}${kind === 'project' ? '&kind=project' : ''}`;
+    const response = await fetch(url, { headers: {
+      'x-github-token': config.githubToken || '',
+      'x-github-repo': config.githubRepo || '',
+      'x-build-mode': activeBuildMode,
+    } });
+    if (!response.ok) {
+      const message = await response.text();
+      setValidationError(message || 'Download failed. Artifacts expire after 7 days.');
+      return;
+    }
+    const blob = await response.blob();
+    const objectUrl = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = objectUrl;
+    anchor.download = kind === 'project' ? `android-studio-project-${buildStatus.buildId}.zip` : `webview-maker-${buildStatus.buildId}.zip`;
+    anchor.click();
+    URL.revokeObjectURL(objectUrl);
+  };
+
   const stepsList = [
     'App Identity',
     'Content Source',
