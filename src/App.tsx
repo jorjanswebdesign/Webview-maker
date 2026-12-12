@@ -266,6 +266,7 @@ export default function App() {
   const handleStartBuild = async (mode: 'demo' | 'production' = 'production') => {
     setValidationError(null);
     setIsBuilding(true);
+    setActiveBuildMode(mode);
     setActiveTab('logs');
 
     try {
@@ -274,8 +275,10 @@ export default function App() {
         headers: {
           'Content-Type': 'application/json',
           'x-build-key': config.buildApiKey || '',
+          'x-github-token': config.githubToken || '',
+          'x-github-repo': config.githubRepo || '',
         },
-        body: JSON.stringify(config),
+        body: JSON.stringify({ config: mode === 'demo' ? { ...config, outputFormat: 'apk' } : config, mode }),
       });
 
       const data = await readApiJson<{ buildId?: string; status?: BuildStatusResult['status']; provider?: string; error?: string }>(res);
@@ -467,7 +470,7 @@ export default function App() {
                   ) : (
                     <button
                       type="button"
-                      onClick={handleStartBuild}
+                      onClick={() => handleStartBuild('production')}
                       disabled={isBuilding}
                       className="px-6 py-2.5 text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition-colors flex items-center gap-1.5 shadow-md shadow-emerald-600/20"
                     >
@@ -530,14 +533,8 @@ export default function App() {
                 }
               }}
               onOpenQrModal={() => setIsQrModalOpen(true)}
-              onDownloadArtifacts={async () => {
-                if (!buildStatus?.downloadUrl) return;
-                const response = await fetch(buildStatus.downloadUrl, { headers: { 'x-github-token': config.githubToken || '', 'x-github-repo': config.githubRepo || '', 'x-build-mode': activeBuildMode } });
-                if (!response.ok) throw new Error('Download failed. The artifact may have expired after 7 days.');
-                const blob = await response.blob();
-                const url = URL.createObjectURL(blob);
-                const anchor = document.createElement('a'); anchor.href = url; anchor.download = `webview-maker-${buildStatus.buildId}.zip`; anchor.click(); URL.revokeObjectURL(url);
-              }}
+              onDownloadArtifacts={() => downloadBuildFile('app')}
+              onDownloadProject={() => downloadBuildFile('project')}
             />
           </div>
         )}
