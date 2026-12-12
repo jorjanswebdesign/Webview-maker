@@ -13,6 +13,7 @@ Build Android packages from HTML or web content using a React + Vite configurati
 
 1. Import this repository into Vercel and select the Vite framework.
 2. Set these environment variables in Vercel Project Settings → Environment Variables:
+   - `BUILD_API_KEY`: a long random private key; enter the same value in Step 10 of the builder.
    - `GH_TOKEN`: fine-grained GitHub token with **Actions: Read and write**, **Contents: Read-only**, and Metadata read access for this repository.
    - `GITHUB_REPO`: `jorjanswebdesign/Webview-maker`
    - `GITHUB_BUILD_REF`: `main` (or the branch that contains the Android worker workflow).
@@ -47,6 +48,7 @@ The build console downloads the GitHub Actions artifact ZIP. Extract it to acces
 
 - API validates app configuration with the shared Zod schema.
 - GitHub token is read only from Vercel server environment variables.
+- Build dispatch requires the owner-provided `BUILD_API_KEY`; do not share it with untrusted users.
 - Signing credentials are read only from GitHub Actions repository secrets.
 - Large configurations are rejected before dispatch to respect GitHub workflow input limits.
 - Never reuse the signing key previously committed to this repository. Rotate/revoke it if it was used for a published app.
