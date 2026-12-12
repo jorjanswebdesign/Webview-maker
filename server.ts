@@ -172,6 +172,7 @@ app.post(
                 jobId: buildId,
                 configJson: JSON.stringify({
                   ...config,
+                  buildApiKey: undefined,
                   githubToken: undefined,
                   keystoreBase64: undefined,
                   keystorePass: undefined,
