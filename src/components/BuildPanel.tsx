@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import type { BuildStatusResult } from '../types.ts';
 import {
   Download,
-  QrCode,
   CheckCircle2,
   AlertCircle,
   Copy,
@@ -71,13 +70,13 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({
       const a = document.createElement('a');
       a.href = url;
       const appName = buildStatus.metadata?.appName || 'app';
-      a.download = `${appName.toLowerCase().replace(/[^a-z0-9_-]/g, '_')}-release.apk`;
+      a.download = `${appName.toLowerCase().replace(/[^a-z0-9_-]/g, '_')}-build-artifacts.zip`;
       document.body.appendChild(a);
       a.click();
       window.URL.revokeObjectURL(url);
       document.body.removeChild(a);
     } catch (err: any) {
-      alert(`Could not download APK: ${err.message}`);
+      alert(`Could not download build artifacts: ${err.message}`);
     }
   };
 
@@ -139,7 +138,7 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({
               <div className="flex items-center gap-2">
                 <span className="text-base font-semibold text-slate-100">
                   {isSuccess
-                    ? 'APK Built & Signed Successfully'
+                    ? 'Android Build Completed'
                     : isFailed
                     ? 'Build Engine Encountered Errors'
                     : 'Building Android Package...'}
@@ -150,7 +149,7 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({
               </div>
               <p className="text-xs text-slate-400 mt-0.5">
                 {isSuccess
-                  ? 'Signed release APK generated. Verified cryptographic digest and alignment.'
+                  ? 'Android build artifacts are ready. Extract the ZIP to access the generated APK/AAB.'
                   : isFailed
                   ? buildStatus?.error || 'Build halted during assembly'
                   : 'Assembling DEX bytecode, binary AXML, and JAR signature block...'}
@@ -202,7 +201,7 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({
           <div className="pt-4 border-t border-slate-800 grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
               <div className="flex items-center justify-between text-xs">
-                <span className="text-slate-400 font-medium">Verified Package SHA-256 Digest:</span>
+                <span className="text-slate-400 font-medium">Build SHA-256 Digest:</span>
                 <button
                   type="button"
                   onClick={copySha256}
@@ -215,7 +214,7 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({
                 {buildStatus.sha256}
               </div>
               <div className="text-xs text-slate-400">
-                Package Size: <span className="font-mono text-slate-200">{((buildStatus.sizeBytes || 0) / 1024).toFixed(1)} KB</span> ({buildStatus.sizeBytes} bytes)
+                Package artifacts are retained by GitHub for 7 days.
               </div>
             </div>
 
@@ -227,17 +226,9 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({
                   className="flex-1 py-3 px-4 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-xl text-sm transition-colors flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/20"
                 >
                   <Download className="w-4 h-4" />
-                  <span>Download Signed APK</span>
+                  <span>Download Build Artifacts (.zip)</span>
                 </button>
 
-                <button
-                  type="button"
-                  onClick={onOpenQrModal}
-                  className="p-3 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-xl transition-colors"
-                  title="Scan QR Code to install on Android phone"
-                >
-                  <QrCode className="w-5 h-5" />
-                </button>
               </div>
 
               {buildStatus.projectZipUrl && (
