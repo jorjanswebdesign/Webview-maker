@@ -76,6 +76,7 @@ jobs:
         working-directory: android-template
         run: gradle wrapper --gradle-version 8.2
       - name: Build APK and AAB
+        if: ${{ inputs.demoMode != 'true' }}
         working-directory: android-template
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -88,6 +89,19 @@ jobs:
             aab) ./gradlew --no-daemon bundleRelease --stacktrace ;;
             both) ./gradlew --no-daemon assembleRelease bundleRelease --stacktrace ;;
             *) echo "Unsupported output format: $OUTPUT_FORMAT"; exit 1 ;;
+          esac
+      - name: Build demo APK with temporary key
+        if: ${{ inputs.demoMode == 'true' }}
+        working-directory: android-template
+        env:
+          KEYSTORE_BASE64: ''
+          KEYSTORE_PASS: android
+          KEY_ALIAS: demo
+          KEY_PASS: android
+        run: |
+          case "$OUTPUT_FORMAT" in
+            apk) ./gradlew --no-daemon assembleRelease --stacktrace ;;
+            *) echo "Demo builds support APK output only"; exit 1 ;;
           esac
       - name: Collect outputs
         env:
