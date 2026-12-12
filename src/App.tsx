@@ -251,9 +251,18 @@ export default function App() {
           activePollingRef.current = false;
           return;
         }
+      } else if (res.status !== 404) {
+        const message = await res.text();
+        activePollingRef.current = false;
+        setIsBuilding(false);
+        setValidationError(message || `Status check failed (HTTP ${res.status}).`);
+        return;
       }
     } catch (err) {
-      console.error('Status poll error:', err);
+      activePollingRef.current = false;
+      setIsBuilding(false);
+      setValidationError(err instanceof Error ? err.message : 'Status polling failed.');
+      return;
     }
 
     // Schedule next poll in 3 seconds if still active
@@ -270,6 +279,17 @@ export default function App() {
     setActiveTab('logs');
 
     try {
+      const requestBody = JSON.stringify({
+        config: mode === 'demo'
+          ? { ...config, buildApiKey: undefined, githubToken: undefined, githubRepo: undefined, outputFormat: 'apk' }
+          : { ...config, buildApiKey: undefined, githubToken: undefined, githubRepo: undefined },
+        mode,
+      });
+      const requestBytes = new TextEncoder().encode(requestBody).byteLength;
+      if (requestBytes > 4 * 1024 * 1024) {
+        throw new Error('Build request is too large for Vercel (over 4 MB). Remove the embedded intro video or other large embedded media, then try again. For large website content, use a hosted HTTPS URL instead of pasting the full HTML.');
+      }
+
       const res = await fetch('/api/build', {
         method: 'POST',
         headers: {
@@ -278,12 +298,7 @@ export default function App() {
           'x-github-token': config.githubToken || '',
           'x-github-repo': config.githubRepo || '',
         },
-        body: JSON.stringify({
-          config: mode === 'demo'
-            ? { ...config, buildApiKey: undefined, githubToken: undefined, githubRepo: undefined, outputFormat: 'apk' }
-            : { ...config, buildApiKey: undefined, githubToken: undefined, githubRepo: undefined },
-          mode,
-        }),
+        body: requestBody,
       });
 
       const data = await readApiJson<{ buildId?: string; status?: BuildStatusResult['status']; provider?: string; error?: string }>(res);
@@ -292,14 +307,8 @@ export default function App() {
         setIsBuilding(false);
         const errMsg = data.error || 'Build rejected by server';
         setValidationError(errMsg);
-        setBuildStatus({
-          buildId: 'err_' + Date.now(),
-          status: 'failed',
-          progress: 0,
-          logs: [`[${new Date().toISOString()}] Server validation failed: ${errMsg}`],
-          error: errMsg,
-          timestamp: Date.now(),
-        });
+        activePollingRef.current = false;
+        setBuildStatus(null);
         return;
       }
 
@@ -319,7 +328,9 @@ export default function App() {
       activePollingRef.current = true;
       setTimeout(() => pollStatus(data.buildId as string), 1500);
     } catch (err: any) {
+      activePollingRef.current = false;
       setIsBuilding(false);
+      setBuildStatus(null);
       setValidationError(err.message || 'Network error triggering build');
     }
   };
