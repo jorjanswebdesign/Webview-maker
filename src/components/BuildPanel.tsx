@@ -55,29 +55,8 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({
     }
   };
 
-  const handleDownloadApk = async () => {
-    if (!buildStatus?.downloadUrl) return;
-
-    try {
-      const response = await fetch(buildStatus.downloadUrl);
-      if (!response.ok) {
-        throw new Error(`Download failed with status ${response.status}`);
-      }
-
-      const contentType = response.headers.get('content-type');
-      const blob = await response.blob();
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      const appName = buildStatus.metadata?.appName || 'app';
-      a.download = `${appName.toLowerCase().replace(/[^a-z0-9_-]/g, '_')}-build-artifacts.zip`;
-      document.body.appendChild(a);
-      a.click();
-      window.URL.revokeObjectURL(url);
-      document.body.removeChild(a);
-    } catch (err: any) {
-      alert(`Could not download build artifacts: ${err.message}`);
-    }
+  const handleDownloadApk = () => {
+    if (buildStatus?.downloadUrl) window.location.href = buildStatus.downloadUrl;
   };
 
   const handleDownloadProjectZip = () => {
@@ -199,23 +178,8 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({
         {/* Success Metrics: SHA-256, Size, Action Buttons */}
         {isSuccess && (
           <div className="pt-4 border-t border-slate-800 grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-slate-400 font-medium">Build SHA-256 Digest:</span>
-                <button
-                  type="button"
-                  onClick={copySha256}
-                  className="text-blue-400 hover:text-blue-300 flex items-center gap-1"
-                >
-                  <Copy className="w-3 h-3" /> {copiedSha ? 'Copied' : 'Copy'}
-                </button>
-              </div>
-              <div className="p-2.5 rounded-lg bg-slate-950 border border-slate-800 text-[11px] font-mono text-emerald-400 break-all select-all">
-                {buildStatus.sha256}
-              </div>
-              <div className="text-xs text-slate-400">
-                Package artifacts are retained by GitHub for 7 days.
-              </div>
+            <div className="text-xs text-slate-400 flex items-center">
+              Download the artifact ZIP and extract the APK/AAB. GitHub retains artifacts for 7 days.
             </div>
 
             <div className="flex flex-col justify-end gap-2.5">
