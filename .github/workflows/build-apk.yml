@@ -41,6 +41,7 @@ jobs:
         run: |
           printf '%s' "$CONFIG_JSON" > "$RUNNER_TEMP/build-config.json"
           bunx tsx scripts/prepare-template.ts --config="$RUNNER_TEMP/build-config.json"
+          bun -e 'const cfg = JSON.parse(await Bun.file(process.env.RUNNER_TEMP + "/build-config.json").text()); console.log("OUTPUT_FORMAT=" + cfg.outputFormat);' >> "$GITHUB_ENV"
       - name: Configure signing
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -67,7 +68,13 @@ jobs:
           KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASS: ${{ secrets.KEY_PASS }}
-        run: ./gradlew --no-daemon assembleRelease bundleRelease --stacktrace
+        run: |
+          case "$OUTPUT_FORMAT" in
+            apk) ./gradlew --no-daemon assembleRelease --stacktrace ;;
+            aab) ./gradlew --no-daemon bundleRelease --stacktrace ;;
+            both) ./gradlew --no-daemon assembleRelease bundleRelease --stacktrace ;;
+            *) echo "Unsupported output format: $OUTPUT_FORMAT"; exit 1 ;;
+          esac
       - name: Collect outputs
         env:
           JOB_ID: ${{ inputs.jobId }}
@@ -75,9 +82,16 @@ jobs:
           mkdir -p artifacts
           APK="android-template/app/build/outputs/apk/release/app-release.apk"
           AAB="android-template/app/build/outputs/bundle/release/app-release.aab"
-          test -s "$APK" || { echo "APK output missing"; exit 1; }
-          cp "$APK" "artifacts/${JOB_ID}-release.apk"
-          if [ -s "$AAB" ]; then cp "$AAB" "artifacts/${JOB_ID}-release.aab"; fi
+          case "$OUTPUT_FORMAT" in
+            apk) test -s "$APK" || { echo "APK output missing"; exit 1; }; cp "$APK" "artifacts/${JOB_ID}-release.apk" ;;
+            aab) test -s "$AAB" || { echo "AAB output missing"; exit 1; }; cp "$AAB" "artifacts/${JOB_ID}-release.aab" ;;
+            both)
+              test -s "$APK" || { echo "APK output missing"; exit 1; }
+              test -s "$AAB" || { echo "AAB output missing"; exit 1; }
+              cp "$APK" "artifacts/${JOB_ID}-release.apk"
+              cp "$AAB" "artifacts/${JOB_ID}-release.aab"
+              ;;
+          esac
           sha256sum artifacts/*
       - uses: actions/upload-artifact@v4
         with:
