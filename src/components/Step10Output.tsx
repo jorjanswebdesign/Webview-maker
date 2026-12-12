@@ -57,7 +57,7 @@ export const Step10Output: React.FC<Step10Props> = ({ config, onChange, onStartB
       <p className="text-xs text-slate-400">This site validates your configuration → GitHub Actions builds the Android project → a ZIP artifact becomes available to download. Artifacts expire after 7 days, so save your APK and source ZIP locally.</p>
       <p className="text-xs text-slate-500">Demo builds use a temporary key, are labeled DEMO / TESTING ONLY, and are limited to 3 per IP per hour.</p>
     </section>
-    {validationError && <div className="p-4 rounded-lg bg-rose-950/20 border border-rose-800/40 text-rose-300 flex items-start gap-3 text-xs"><AlertCircle className="w-4 h-4 shrink-0 mt-0.5" /><span>{validationError}</span></div>}
+    {validationError && <div className="p-4 rounded-lg bg-rose-950/20 border border-rose-800/40 text-rose-300 flex items-start gap-3 text-xs"><AlertCircle className="w-4 h-4 shrink-0 mt-0.5" /><span>{validationError} <a className="underline text-blue-300" href="https://github.com/jorjanswebdesign/Webview-maker#deploy-to-vercel" target="_blank" rel="noreferrer">Configuration help</a></span></div>}
     {!valid && <p className="text-xs text-amber-300">Complete required fields before building: {validationIssues.slice(0, 3).map(issue => issue.message).join(' · ')}</p>}
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
       <button type="button" onClick={() => onStartBuild('demo')} disabled={isBuilding || !valid || config.outputFormat !== 'apk' || Boolean(config.githubToken || config.githubRepo)}
