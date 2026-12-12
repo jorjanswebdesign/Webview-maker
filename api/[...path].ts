@@ -21,7 +21,6 @@ const MAX_CONFIG_BYTES = 58_000;
 const README_URL = 'https://github.com/jorjanswebdesign/Webview-maker#deploy-to-vercel';
 const DEMO_LIMIT = 3;
 const DEMO_WINDOW_MS = 60 * 60 * 1000;
-const localDemoHits = new Map<string, number[]>();
 
 function send(res: VercelResponse, status: number, body: unknown) {
   return res.status(status).json(body);
@@ -90,32 +89,27 @@ async function findBuildRun(owner: string, repo: string, token: string, buildId:
   );
 }
 async function allowDemo(req: VercelRequest): Promise<{ allowed: boolean; retryAfter?: number }> {
+  const redisUrl = process.env.UPSTASH_REDIS_REST_URL;
+  const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN;
+  if (!redisUrl || !redisToken) {
+    throw new Error(`Public demo builds are not enabled yet. The site owner must configure UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN for reliable rate limiting. See Deploy to Vercel: ${README_URL}`);
+  }
   const forwarded = header(req, 'x-forwarded-for').split(',')[0].trim();
   const ip = forwarded || header(req, 'x-real-ip') || 'unknown';
   const key = createHash('sha256').update(ip).digest('hex');
   const now = Date.now();
-  const redisUrl = process.env.UPSTASH_REDIS_REST_URL;
-  const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN;
-  if (redisUrl && redisToken) {
-    const redisKey = `webview-maker:demo:${key}:${Math.floor(now / DEMO_WINDOW_MS)}`;
-    const response = await fetch(`${redisUrl.replace(/\/$/, '')}/pipeline`, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${redisToken}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify([['INCR', redisKey], ['EXPIRE', redisKey, 3600]]),
-    });
-    if (!response.ok) throw new Error('Demo rate-limit service is temporarily unavailable. Please try again later.');
-    const results = await response.json() as any[];
-    const count = Number(results?.[0]?.result || 0);
-    return count <= DEMO_LIMIT ? { allowed: true } : { allowed: false, retryAfter: 3600 - Math.floor((now % DEMO_WINDOW_MS) / 1000) };
-  }
-  const recent = (localDemoHits.get(key) || []).filter((time) => now - time < DEMO_WINDOW_MS);
-  if (recent.length >= DEMO_LIMIT) {
-    localDemoHits.set(key, recent);
-    return { allowed: false, retryAfter: Math.ceil((DEMO_WINDOW_MS - (now - recent[0])) / 1000) };
-  }
-  recent.push(now);
-  localDemoHits.set(key, recent);
-  return { allowed: true };
+  const redisKey = `webview-maker:demo:${key}:${Math.floor(now / DEMO_WINDOW_MS)}`;
+  const response = await fetch(`${redisUrl.replace(/\/$/, '')}/pipeline`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${redisToken}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify([['INCR', redisKey], ['EXPIRE', redisKey, 3600]]),
+  });
+  if (!response.ok) throw new Error('Demo rate-limit service is temporarily unavailable. Please try again later.');
+  const results = await response.json() as any[];
+  const count = Number(results?.[0]?.result || 0);
+  return count <= DEMO_LIMIT
+    ? { allowed: true }
+    : { allowed: false, retryAfter: 3600 - Math.floor((now % DEMO_WINDOW_MS) / 1000) };
 }
 function buildError(error: unknown) {
   const message = error instanceof Error ? error.message : 'Unexpected API error.';
@@ -135,18 +129,20 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const body = parseBody(req.body);
       const configInput = body?.config || body;
       const mode = body?.mode === 'demo' ? 'demo' : 'production';
+      if (mode !== 'demo' && !isAuthorized(req) && !header(req, 'x-github-token')) {
+        return send(res, 401, { error: 'Production builds require the private BUILD_API_KEY or your own GitHub token and repository.' });
+      }
+      const parsed = AppConfigSchema.safeParse(configInput);
+      if (!parsed.success) return send(res, 400, { error: 'Configuration validation failed.', issues: parsed.error.issues });
+      const config = parsed.data;
       if (mode === 'demo') {
         const limit = await allowDemo(req);
         if (!limit.allowed) {
           res.setHeader('Retry-After', String(limit.retryAfter || 3600));
           return send(res, 429, { error: 'Demo limit reached: up to 3 builds per hour per IP. Please wait before trying again.' });
         }
-      } else if (!isAuthorized(req) && !header(req, 'x-github-token')) {
-        return send(res, 401, { error: 'Production builds require the private BUILD_API_KEY or your own GitHub token and repository.' });
+        config.outputFormat = 'apk';
       }
-      const parsed = AppConfigSchema.safeParse(configInput);
-      if (!parsed.success) return send(res, 400, { error: 'Configuration validation failed.', issues: parsed.error.issues });
-      const config = parsed.data;
       const safeConfig = { ...config, demoMode: mode === 'demo', buildApiKey: undefined, githubToken: undefined, githubRepo: undefined, keystoreBase64: undefined, keystorePass: undefined, keyPass: undefined };
       const configJson = JSON.stringify(safeConfig);
       if (Buffer.byteLength(configJson, 'utf8') > MAX_CONFIG_BYTES) {
