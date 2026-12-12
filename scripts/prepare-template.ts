@@ -177,7 +177,7 @@ export function prepareAndroidTemplate(config: BuildConfigPayload, targetDir: st
         rewriteKotlinPackages(entryPath);
       } else if (entry.isFile() && entry.name.endsWith('.kt')) {
         const source = fs.readFileSync(entryPath, 'utf-8');
-        const updated = source.replace(/^package\\s+[A-Za-z0-9_.]+/m, `package ${config.packageName}`);
+        const updated = source.replace(/^package\s+[A-Za-z0-9_.]+/m, `package ${config.packageName}`);
         if (updated !== source) fs.writeFileSync(entryPath, updated, 'utf-8');
       }
     }
