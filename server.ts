@@ -170,6 +170,7 @@ app.post(
               ref: 'main',
               inputs: {
                 jobId: buildId,
+                demoMode: 'false',
                 configJson: JSON.stringify({
                   ...config,
                   buildApiKey: undefined,
