@@ -61,10 +61,23 @@ jobs:
           ls $ANDROID_HOME/build-tools/ | head -5
           java -version
 
-      - name: Decode keystore
+      - name: Build release
+        working-directory: android-template
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.KEY_PASS }}
         run: |
-          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > release.keystore
-          test -s release.keystore || { echo "Keystore missing or empty"; exit 1; }
+          chmod +x gradlew
+          if [ "$OUTPUT_FORMAT" = "aab" ]; then
+            ./gradlew bundleRelease --stacktrace
+          else
+            ./gradlew assembleRelease --stacktrace
+          fi
+          if [ "$OUTPUT_FORMAT" = "both" ]; then
+            ./gradlew bundleRelease --stacktrace
+          fi
 
       - name: Configure template
         run: |
