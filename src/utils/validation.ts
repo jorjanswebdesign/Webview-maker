@@ -99,7 +99,8 @@ export const AppConfigSchema = z.object({
   keyAlias: z.string().optional(),
   keyPass: z.string().optional(),
 
-  buildWorkerMode: z.enum(['direct', 'github_actions']).default('direct'),
+  buildApiKey: z.string().optional(),
+  buildWorkerMode: z.enum(['direct', 'github_actions']).default('github_actions'),
   githubRepo: z.string().optional(),
   githubToken: z.string().optional(),
 }).superRefine((data, ctx) => {
