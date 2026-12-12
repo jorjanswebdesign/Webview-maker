@@ -17,6 +17,22 @@ import { QRCodeModal } from './components/QRCodeModal.tsx';
 import { DocsView } from './components/DocsView.tsx';
 import { ChevronLeft, ChevronRight, CheckCircle2, Hammer, Terminal, Smartphone } from 'lucide-react';
 
+async function readApiJson<T>(response: Response): Promise<T> {
+  const body = await response.text();
+  const contentType = response.headers.get('content-type') || '';
+  if (!contentType.toLowerCase().includes('application/json')) {
+    const preview = body.replace(/\\s+/g, ' ').slice(0, 180);
+    throw new Error(
+      `API returned non-JSON content (HTTP ${response.status}, ${contentType || 'unknown content type'}). ${preview || 'Empty response'}`,
+    );
+  }
+  try {
+    return JSON.parse(body) as T;
+  } catch {
+    throw new Error(`API returned invalid JSON (HTTP ${response.status}).`);
+  }
+}
+
 const DEFAULT_CONFIG: AppConfig = {
   appName: 'My Modern Web App',
   packageName: 'com.app.mywebapp',
@@ -214,7 +230,7 @@ export default function App() {
     try {
       const res = await fetch(`/api/status?buildId=${encodeURIComponent(buildId)}`);
       if (res.ok) {
-        const data: BuildStatusResult = await res.json();
+        const data = await readApiJson<BuildStatusResult>(res);
         setBuildStatus(data);
 
         if (data.status === 'success') {
@@ -257,7 +273,7 @@ export default function App() {
         body: JSON.stringify(config),
       });
 
-      const data = await res.json();
+      const data = await readApiJson<{ buildId?: string; status?: BuildStatusResult['status']; provider?: string; error?: string }>(res);
 
       if (!res.ok) {
         setIsBuilding(false);
