@@ -55,7 +55,7 @@ jobs:
           const config = JSON.parse(process.env.CONFIG_JSON);
           fs.writeFileSync(process.env.RUNNER_TEMP + '/webview-maker-config.json', JSON.stringify(config));
           const format = ['apk', 'aab', 'both'].includes(config.outputFormat) ? config.outputFormat : 'apk';
-          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'output_format=' + format + '\\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'output_format=' + format + '\n');
           NODE
           bun run scripts/prepare-template.ts --config="$RUNNER_TEMP/webview-maker-config.json"
 
