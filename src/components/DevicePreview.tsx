@@ -206,7 +206,7 @@ export const DevicePreview: React.FC<DevicePreviewProps> = ({ config }) => {
                     src={config.webUrl}
                     title="Web Preview"
                     className="w-full flex-1 border-0 bg-white"
-                    sandbox="allow-scripts allow-same-origin allow-forms"
+                    sandbox="allow-scripts allow-forms"
                   />
                 ) : (
                   <iframe
