@@ -184,11 +184,11 @@ export default function App() {
   useEffect(() => {
     if (!config.iconBase64) {
       const canvas = document.createElement('canvas');
-      canvas.width = 512;
-      canvas.height = 512;
+      canvas.width = 128;
+      canvas.height = 128;
       const ctx = canvas.getContext('2d');
       if (ctx) {
-        const gradient = ctx.createLinearGradient(0, 0, 512, 512);
+        const gradient = ctx.createLinearGradient(0, 0, 128, 128);
         gradient.addColorStop(0, '#2563eb');
         gradient.addColorStop(1, '#0f172a');
         ctx.fillStyle = gradient;
@@ -197,10 +197,10 @@ export default function App() {
         ctx.fill();
 
         ctx.fillStyle = '#FFFFFF';
-        ctx.font = 'bold 240px sans-serif';
+        ctx.font = 'bold 60px sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText('M', 256, 266);
+        ctx.fillText('M', 64, 66);
 
         setConfig((prev) => ({
           ...prev,
