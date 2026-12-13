@@ -94,6 +94,7 @@ export function prepareAndroidTemplate(config: BuildConfigPayload, targetDir: st
     <color name="accent_color">${primaryColor}</color>
     <color name="window_background">#FFFFFF</color>
     <color name="navigation_bar">${navBarColor}</color>
+    <color name="ic_launcher_background">#6750A4</color>
 </resources>`;
   fs.writeFileSync(colorsXmlPath, colorsXml, 'utf-8');
 
