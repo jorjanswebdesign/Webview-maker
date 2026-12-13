@@ -253,9 +253,9 @@ export const Step2ContentSource: React.FC<Step2Props> = ({ config, onChange }) =
   const sourceTabs: { id: SourceType; label: string; icon: any; desc: string }[] = [
     { id: 'paste', label: 'Paste HTML', icon: FileCode, desc: 'Direct code editor' },
     { id: 'file', label: 'HTML File', icon: Upload, desc: 'Upload .html / .htm' },
-    { id: 'zip', label: 'ZIP Archive', icon: FolderArchive, desc: 'Full multi-file site' },
+    { id: 'zip', label: 'ZIP Archive', icon: FolderArchive, desc: 'Imports index.html only' },
     { id: 'url', label: 'Web URL', icon: Globe, desc: 'Hosted HTTPS website' },
-    { id: 'folder', label: 'Folder', icon: FolderOpen, desc: 'Directory selector' },
+    { id: 'folder', label: 'Folder', icon: FolderOpen, desc: 'Imports index.html only' },
   ];
 
   return (
@@ -263,7 +263,7 @@ export const Step2ContentSource: React.FC<Step2Props> = ({ config, onChange }) =
       <div>
         <h2 className="text-xl font-semibold text-slate-100">02. Web Content Source</h2>
         <p className="text-sm text-slate-400 mt-1">
-          Select how your web application assets will be packaged into the Android APK.
+          Select the website source for your Android APK. ZIP and folder imports currently package only index.html; linked CSS, JavaScript, images and other files are not copied. Use a hosted HTTPS URL for a complete multi-file website.
         </p>
       </div>
 
