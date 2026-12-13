@@ -11,7 +11,7 @@ export const Step5Assets: React.FC<Step5Props> = ({ config, onChange }) => {
   const [videoError, setVideoError] = useState<string | null>(null);
   const iconCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
-  // Resize icon client-side to 512x512 via canvas per spec
+  // Resize icon client-side to a compact 128x128 PNG to keep workflow inputs below GitHub's limit
   const handleIconUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -21,14 +21,14 @@ export const Step5Assets: React.FC<Step5Props> = ({ config, onChange }) => {
       const img = new window.Image();
       img.onload = () => {
         const canvas = document.createElement('canvas');
-        canvas.width = 512;
-        canvas.height = 512;
+        canvas.width = 128;
+        canvas.height = 128;
         const ctx = canvas.getContext('2d');
         if (ctx) {
           // Draw smooth high-quality resized image
           ctx.imageSmoothingEnabled = true;
           ctx.imageSmoothingQuality = 'high';
-          ctx.drawImage(img, 0, 0, 512, 512);
+          ctx.drawImage(img, 0, 0, 128, 128);
 
           const dataUrl = canvas.toDataURL('image/png');
           onChange({
@@ -45,27 +45,27 @@ export const Step5Assets: React.FC<Step5Props> = ({ config, onChange }) => {
   // Generate a clean default SVG/Canvas icon if user wants a quick one
   const generateDefaultIcon = () => {
     const canvas = document.createElement('canvas');
-    canvas.width = 512;
-    canvas.height = 512;
+    canvas.width = 128;
+    canvas.height = 128;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
     // Background gradient
-    const gradient = ctx.createLinearGradient(0, 0, 512, 512);
+    const gradient = ctx.createLinearGradient(0, 0, 128, 128);
     gradient.addColorStop(0, config.primaryColor || '#2563EB');
     gradient.addColorStop(1, '#0f172a');
     ctx.fillStyle = gradient;
     ctx.beginPath();
-    ctx.roundRect(0, 0, 512, 512, 96);
+    ctx.roundRect(0, 0, 128, 128, 24);
     ctx.fill();
 
     // App Initial letter
     ctx.fillStyle = '#FFFFFF';
-    ctx.font = 'bold 240px sans-serif';
+    ctx.font = 'bold 60px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     const initial = (config.appName || 'A').charAt(0).toUpperCase();
-    ctx.fillText(initial, 256, 266);
+    ctx.fillText(initial, 64, 66);
 
     const dataUrl = canvas.toDataURL('image/png');
     onChange({
@@ -102,7 +102,7 @@ export const Step5Assets: React.FC<Step5Props> = ({ config, onChange }) => {
       <div>
         <h2 className="text-xl font-semibold text-slate-100">05. App Icon & Video Assets</h2>
         <p className="text-sm text-slate-400 mt-1">
-          App icon is automatically resized to 512×512 on the client. The build engine generates all mipmap densities (mdpi, hdpi, xhdpi, xxhdpi, xxxhdpi).
+          App icon is optimized to a compact 128×128 PNG on the client to keep demo build requests within GitHub workflow limits. The build engine generates all mipmap densities (mdpi, hdpi, xhdpi, xxhdpi, xxxhdpi).
         </p>
       </div>
 
@@ -111,7 +111,7 @@ export const Step5Assets: React.FC<Step5Props> = ({ config, onChange }) => {
         <div className="space-y-3 p-5 rounded-xl bg-slate-900/60 border border-slate-800">
           <div className="flex items-center justify-between">
             <label className="text-sm font-medium text-slate-200">
-              App Launcher Icon (512×512) <span className="text-rose-400">*</span>
+              App Launcher Icon (optimized 128×128) <span className="text-rose-400">*</span>
             </label>
             <button
               type="button"
@@ -143,7 +143,7 @@ export const Step5Assets: React.FC<Step5Props> = ({ config, onChange }) => {
                 />
               </label>
               <p className="text-xs text-slate-500">
-                Resized to 512×512 and processed into adaptive icons with round launcher assets.
+                Optimized to 128×128 and processed into adaptive icons with round launcher assets.
               </p>
             </div>
           </div>
