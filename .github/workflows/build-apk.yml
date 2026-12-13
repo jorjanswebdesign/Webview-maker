@@ -4,33 +4,18 @@ on:
   workflow_dispatch:
     inputs:
       jobId:
-        description: "Job ID"
+        description: "Unique build ID supplied by the web builder"
         required: true
         type: string
-      appName:
-        description: "App name"
-        required: false
-        default: "My App"
+      configJson:
+        description: "Validated builder configuration JSON"
+        required: true
         type: string
-      packageName:
-        description: "Package name e.g. com.example.app"
-        required: false
-        default: "com.example.app"
+      demoMode:
+        description: "Use a temporary demo signing key"
+        required: true
+        default: "false"
         type: string
-      appUrl:
-        description: "URL to wrap"
-        required: false
-        default: "https://example.com"
-        type: string
-      outputFormat:
-        description: "apk, aab or both"
-        required: false
-        default: "apk"
-        type: choice
-        options:
-          - apk
-          - aab
-          - both
 
 permissions:
   contents: read
@@ -41,8 +26,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      OUTPUT_FORMAT: ${{ inputs.outputFormat }}
       JOB_ID: ${{ inputs.jobId }}
+      CONFIG_JSON: ${{ inputs.configJson }}
+      DEMO_MODE: ${{ inputs.demoMode }}
 
     steps:
       - name: Checkout
@@ -54,67 +40,88 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Check Android SDK
-        run: |
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
-          ls $ANDROID_HOME/build-tools/ | head -5
-          java -version
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
 
-      - name: Build release
-        working-directory: android-template
+      - name: Install project dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Prepare Android project from submitted configuration
+        id: config
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const config = JSON.parse(process.env.CONFIG_JSON);
+          fs.writeFileSync(process.env.RUNNER_TEMP + '/webview-maker-config.json', JSON.stringify(config));
+          const format = ['apk', 'aab', 'both'].includes(config.outputFormat) ? config.outputFormat : 'apk';
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'output_format=' + format + '\\n');
+          NODE
+          bun run scripts/prepare-template.ts --config="$RUNNER_TEMP/webview-maker-config.json"
+
+      - name: Configure release signing
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASS: ${{ secrets.KEY_PASS }}
         run: |
-          chmod +x gradlew
-          if [ "$OUTPUT_FORMAT" = "aab" ]; then
-            ./gradlew bundleRelease --stacktrace
+          KEYSTORE_PATH="android-template/app/release.jks"
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+            test -s "$KEYSTORE_PATH"
+            echo "Using configured release keystore."
+          elif [ "$DEMO_MODE" = "true" ]; then
+            KEYSTORE_PASS="$(openssl rand -hex 24)"
+            KEY_ALIAS="webview-demo"
+            KEY_PASS="$KEYSTORE_PASS"
+            keytool -genkeypair -noprompt -v \
+              -keystore "$KEYSTORE_PATH" \
+              -storepass "$KEYSTORE_PASS" \
+              -alias "$KEY_ALIAS" \
+              -keypass "$KEY_PASS" \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=WebView Maker Demo, OU=Testing, O=WebView Maker, L=Unknown, S=Unknown, C=US"
+            echo "Generated a temporary demo signing key."
           else
-            ./gradlew assembleRelease --stacktrace
+            echo "::error::Production signing secrets are missing. Configure KEYSTORE_BASE64, KEYSTORE_PASS, KEY_ALIAS and KEY_PASS, or select Build Demo APK."
+            exit 1
           fi
-          if [ "$OUTPUT_FORMAT" = "both" ]; then
-            ./gradlew bundleRelease --stacktrace
-          fi
+          {
+            echo "KEYSTORE_PASS=$KEYSTORE_PASS"
+            echo "KEY_ALIAS=$KEY_ALIAS"
+            echo "KEY_PASS=$KEY_PASS"
+          } >> "$GITHUB_ENV"
 
-      - name: Configure template
-        run: |
-          ls -la android-template
-          echo "App: ${{ inputs.appName }}"
-          echo "Package: ${{ inputs.packageName }}"
-          echo "URL: ${{ inputs.appUrl }}"
-
-      - name: Build release
+      - name: Build Android release
         working-directory: android-template
         env:
-          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEYSTORE_PASS: ${{ env.KEYSTORE_PASS }}
+          KEY_ALIAS: ${{ env.KEY_ALIAS }}
+          KEY_PASS: ${{ env.KEY_PASS }}
         run: |
           chmod +x gradlew
-          if [ "$OUTPUT_FORMAT" = "aab" ]; then
-            ./gradlew bundleRelease --stacktrace
-          else
-            ./gradlew assembleRelease --stacktrace
-          fi
-          if [ "$OUTPUT_FORMAT" = "both" ]; then
-            ./gradlew bundleRelease --stacktrace
-          fi
+          case "${{ steps.config.outputs.output_format }}" in
+            apk) ./gradlew assembleRelease --stacktrace ;;
+            aab) ./gradlew bundleRelease --stacktrace ;;
+            both)
+              ./gradlew assembleRelease --stacktrace
+              ./gradlew bundleRelease --stacktrace
+              ;;
+            *) echo "::error::Unsupported output format"; exit 1 ;;
+          esac
 
       - name: Collect outputs
-        env:
-          JOB_ID: ${{ inputs.jobId }}
         run: |
           mkdir -p artifacts
           APK="android-template/app/build/outputs/apk/release/app-release.apk"
           AAB="android-template/app/build/outputs/bundle/release/app-release.aab"
-          if [ "$OUTPUT_FORMAT" = "apk" ] || [ "$OUTPUT_FORMAT" = "both" ]; then
-            test -s "$APK" || { echo "APK output missing"; exit 1; }
+          FORMAT="${{ steps.config.outputs.output_format }}"
+          if [ "$FORMAT" = "apk" ] || [ "$FORMAT" = "both" ]; then
+            test -s "$APK" || { echo "::error::APK output missing"; exit 1; }
             cp "$APK" "artifacts/${JOB_ID}-release.apk"
           fi
-          if [ "$OUTPUT_FORMAT" = "aab" ] || [ "$OUTPUT_FORMAT" = "both" ]; then
-            test -s "$AAB" || { echo "AAB output missing"; exit 1; }
+          if [ "$FORMAT" = "aab" ] || [ "$FORMAT" = "both" ]; then
+            test -s "$AAB" || { echo "::error::AAB output missing"; exit 1; }
             cp "$AAB" "artifacts/${JOB_ID}-release.aab"
           fi
           sha256sum artifacts/*
@@ -134,12 +141,8 @@ jobs:
           path: |
             android-template
             !android-template/build
+            !android-template/.gradle
             !android-template/app/build
+            !android-template/app/release.jks
+          if-no-files-found: error
           retention-days: 7
-
-      - name: Callback to backend
-        if: always()
-        run: |
-          curl -s -X POST "${{ secrets.CALLBACK_URL }}" \
-            -H "Content-Type: application/json" \
-            -d "{\"jobId\":\"${{ inputs.jobId }}\",\"app_name\":\"${{ inputs.appName }}\",\"status\":\"${{ job.status }}\",\"apk_url\":\"\"}" || echo "Callback failed, continuing"
