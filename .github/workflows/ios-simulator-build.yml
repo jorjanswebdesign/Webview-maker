@@ -1,0 +1,54 @@
+name: iOS Simulator Build
+
+on:
+  push:
+    paths:
+      - "ios-project/**"
+      - ".github/workflows/ios-simulator-build.yml"
+  pull_request:
+    paths:
+      - "ios-project/**"
+      - ".github/workflows/ios-simulator-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-ios-simulator:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Build for iOS Simulator
+        working-directory: ios-project
+        run: |
+          xcodebuild \
+            -project WebViewMakerIOS.xcodeproj \
+            -scheme WebViewMakerIOS \
+            -sdk iphonesimulator \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package simulator app
+        working-directory: ios-project
+        run: |
+          APP_PATH="build/DerivedData/Build/Products/Debug-iphonesimulator/WebViewMakerIOS.app"
+          test -d "$APP_PATH"
+          ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" build/WebViewMakerIOS-Simulator.zip
+
+      - name: Upload simulator build
+        uses: actions/upload-artifact@v4
+        with:
+          name: WebViewMakerIOS-Simulator
+          path: ios-project/build/WebViewMakerIOS-Simulator.zip
+          if-no-files-found: error
+          retention-days: 7
