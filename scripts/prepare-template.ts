@@ -223,7 +223,16 @@ ${permLines}
         fs.writeFileSync(path.join(mipmapDir, 'ic_launcher.png'), iconBuffer);
         fs.writeFileSync(path.join(mipmapDir, 'ic_launcher_round.png'), iconBuffer);
       });
-      console.log(`[prepare-template] Injected icon across all mipmap densities`);
+
+      // Android 8+ prefers anydpi-v26 adaptive-icon XML over density PNGs.
+      // The template XML points to a hard-coded vector, which made every APK
+      // display the same launcher icon even when a custom icon was uploaded.
+      // Remove those overrides so Android uses the per-density uploaded PNGs.
+      const adaptiveIconDir = path.join(resDir, 'mipmap-anydpi-v26');
+      for (const fileName of ['ic_launcher.xml', 'ic_launcher_round.xml']) {
+        fs.rmSync(path.join(adaptiveIconDir, fileName), { force: true });
+      }
+      console.log(`[prepare-template] Injected custom launcher icon and disabled template adaptive-icon overrides`);
     } catch (e) {
       console.error('[prepare-template] Failed to write mipmap icons:', e);
     }
