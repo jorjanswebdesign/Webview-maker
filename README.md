@@ -69,3 +69,10 @@ The build console offers both the APK/AAB artifact ZIP and the configured Androi
 - Signing credentials are read only from GitHub Actions repository secrets.
 - Large configurations are rejected before dispatch to respect GitHub workflow input limits.
 - Never reuse the signing key previously committed to this repository. Rotate/revoke it if it was used for a published app.
+
+
+## Separate iOS project
+
+A standalone SwiftUI + WKWebView iOS starter is available in [`ios-project/`](ios-project/README.md). It is intentionally separate from the Android Gradle template and does not change Android APK/AAB builds.
+
+The iOS project has its own Xcode project and a GitHub Actions workflow that builds for the iOS Simulator on a macOS runner. This allows compilation checks without owning an iPhone. It currently produces a simulator build artifact, **not** a signed IPA. See the iOS project README for setup and limitations.
