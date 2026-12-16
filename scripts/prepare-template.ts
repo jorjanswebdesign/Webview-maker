@@ -61,7 +61,7 @@ export function prepareAndroidTemplate(config: BuildConfigPayload, targetDir: st
     'to', 'transitive', 'uses', 'with', 'var', 'yield', 'record', 'sealed',
     'permits'
   ]);
-  if (!/^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$/.test(config.packageName || '') ||
+  if (!/^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$/.test(config.packageName || '') ||
       packageSegments.some(segment => javaReserved.has(segment))) {
     throw new Error(`Invalid Android package name "${config.packageName}". Each segment must be a lowercase Java identifier and cannot be a Java keyword (for example, use com.app.superapp instead of com.app.super).`);
   }
