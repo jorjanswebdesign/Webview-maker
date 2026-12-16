@@ -6,6 +6,25 @@ import { z } from 'zod';
 // Cannot contain consecutive dots, uppercase letters, spaces, or illegal symbols.
 export const PACKAGE_NAME_REGEX = /^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$/;
 
+// Java keywords cannot be used as Android package-name segments.
+const JAVA_RESERVED_PACKAGE_SEGMENTS = new Set([
+  'abstract', 'assert', 'boolean', 'break', 'byte', 'case', 'catch', 'char',
+  'class', 'const', 'continue', 'default', 'do', 'double', 'else', 'enum',
+  'extends', 'final', 'finally', 'float', 'for', 'goto', 'if', 'implements',
+  'import', 'instanceof', 'int', 'interface', 'long', 'native', 'new',
+  'package', 'private', 'protected', 'public', 'return', 'short', 'static',
+  'strictfp', 'super', 'switch', 'synchronized', 'this', 'throw', 'throws',
+  'transient', 'try', 'void', 'volatile', 'while', 'true', 'false', 'null',
+  '_', 'exports', 'module', 'open', 'opens', 'provides', 'requires',
+  'to', 'transitive', 'uses', 'with', 'var', 'yield', 'record', 'sealed',
+  'permits'
+]);
+
+export function isValidAndroidPackageName(value: string): boolean {
+  return PACKAGE_NAME_REGEX.test(value) &&
+    value.split('.').every(segment => !JAVA_RESERVED_PACKAGE_SEGMENTS.has(segment));
+}
+
 export const AppConfigSchema = z.object({
   appName: z
     .string()
@@ -20,8 +39,8 @@ export const AppConfigSchema = z.object({
     .refine((val) => !val.includes('..'), 'Package name cannot contain consecutive dots (..)')
     .refine((val) => !/[\/\\$`'"]/.test(val), 'Package name contains illegal characters')
     .refine(
-      (val) => PACKAGE_NAME_REGEX.test(val),
-      'Package name must follow Android convention (e.g. com.example.myapp) with lowercase letters and numbers'
+      (val) => isValidAndroidPackageName(val),
+      'Package name must use valid lowercase Android identifiers and cannot contain Java keywords (e.g. use com.app.superapp, not com.app.super)'
     ),
 
   versionCode: z
