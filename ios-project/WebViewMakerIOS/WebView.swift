@@ -28,7 +28,7 @@ struct WebView: UIViewRepresentable {
 
     func updateUIView(_ webView: WKWebView, context: Context) {
         context.coordinator.parent = self
-        if webView.url == nil {
+        if webView.url == nil && !webView.isLoading {
             webView.load(URLRequest(url: url, timeoutInterval: 30))
         }
     }
