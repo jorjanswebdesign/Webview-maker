@@ -47,6 +47,25 @@ export interface BuildConfigPayload {
 }
 
 export function prepareAndroidTemplate(config: BuildConfigPayload, targetDir: string = templateDir) {
+  // Defense in depth: reject Java keywords before generating Kotlin/Gradle files.
+  const packageSegments = (config.packageName || '').split('.');
+  const javaReserved = new Set([
+    'abstract', 'assert', 'boolean', 'break', 'byte', 'case', 'catch', 'char',
+    'class', 'const', 'continue', 'default', 'do', 'double', 'else', 'enum',
+    'extends', 'final', 'finally', 'float', 'for', 'goto', 'if', 'implements',
+    'import', 'instanceof', 'int', 'interface', 'long', 'native', 'new',
+    'package', 'private', 'protected', 'public', 'return', 'short', 'static',
+    'strictfp', 'super', 'switch', 'synchronized', 'this', 'throw', 'throws',
+    'transient', 'try', 'void', 'volatile', 'while', 'true', 'false', 'null',
+    '_', 'exports', 'module', 'open', 'opens', 'provides', 'requires',
+    'to', 'transitive', 'uses', 'with', 'var', 'yield', 'record', 'sealed',
+    'permits'
+  ]);
+  if (!/^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$/.test(config.packageName || '') ||
+      packageSegments.some(segment => javaReserved.has(segment))) {
+    throw new Error(`Invalid Android package name "${config.packageName}". Each segment must be a lowercase Java identifier and cannot be a Java keyword (for example, use com.app.superapp instead of com.app.super).`);
+  }
+
   const displayAppName = config.demoMode ? `${config.appName} (DEMO)` : config.appName;
   console.log(`[prepare-template] Preparing Android project for ${config.packageName} (${displayAppName})...`);
 
